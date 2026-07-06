@@ -1,0 +1,68 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Paper-final SFT replicated on Audio Flamingo 2 (3B)
+#   Base: NVIDIA's audio-flamingo-2 (Qwen2.5-3B + CLAP + cross-attn audio injection)
+#   Data: joint_paper_final_38k_rat_v4.json (AMR 30k + Reasoning 10k, v4 rationale format)
+#   Task dispatch: explicit (format_instruction="by_task")
+#
+# Notes:
+#   - LoRA r=32 attached to Qwen2.5-3B's q/k/v/o_proj only.
+#     Audio encoder (CLAP + audio transformer + gated cross-attn) is frozen —
+#     NVIDIA's pretraining already aligned them to language.
+#   - 3B + frozen audio encoders ≈ 8GB bf16; fits comfortably on one H200.
+#   - Effective batch = batch_size_train × world_size = 4 × 4 = 16.
+
+model:
+  arch: "af2"
+  model_path: "/home1/irteam/.cache/huggingface/audio-flamingo-2"   # NVIDIA ckpt + configs root
+  ckpt: null
+
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_paper_final_38k_rat_v4.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_af2_paper_final_rat_v4"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-af2-paper-final-rat-v4"
+
+  log_freq: 10
+  format_instruction: "by_task"
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 2
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 50
+    warmup_start_lr: 4e-6
+    init_lr: 4e-5
+    min_lr: 4e-5
+    weight_decay: 0.05
+    beta2: 0.999

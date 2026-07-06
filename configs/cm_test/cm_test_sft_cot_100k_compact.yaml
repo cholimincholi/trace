@@ -1,0 +1,50 @@
+# @package _global_
+# Clotho-Moment eval — SFT CoT 100k compact (LoRA)
+model:
+  model_path: "/home/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/sft_cot_100k_compact/202604231917/checkpoint_best.pth
+  freeze_audio_tower: True
+  freeze_projector: False
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+grpo:
+  beta: 0.04
+  format_instruction: "Output the thinking process in <think> </think> and final answer in <answer> </answer>."
+
+datasets:
+  train_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  valid_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  test_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+
+run:
+  seed: 42
+  output_dir: "./eval_results/cm_test/sft_cot_100k_compact_v2"
+  evaluate: True
+  use_distributed: True
+  world_size: 4
+  skip_validation: True
+  wandb: null
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 1
+  accum_grad_iters: 1
+  batch_size_train: 1
+  batch_size_eval: 64
+  num_workers: 4
+  device: "cuda"
+  dist_url: "env://"
+  amp: True
+  max_new_tokens: 500
+  num_beams: 1
+  do_sample: False
+  min_length: 1
+  temperature: 1.0
+  top_p: 0.9
+  repetition_penalty: 1.0
+  length_penalty: 1.0

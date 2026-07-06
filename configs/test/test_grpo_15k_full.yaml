@@ -1,0 +1,63 @@
+# Evaluate GRPO 15k full-finetune checkpoint_4 on UnAV-100
+# Based on training config: grpo_config_15k_full.yaml
+
+model:
+  model_path: "/home/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: /home/irteam/Qwen2Audio-GRPO/Tuned/grpo_15k_full/202604011313/checkpoint_4.pth
+
+  # Match training config exactly
+  lora: False
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/unav100-subset/unav100-subset_reformatted.json"
+  valid_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/unav100-subset/unav100-subset_reformatted.json"
+  test_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/unav100-subset/unav100-subset_reformatted.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 200
+  temperature: 1.0
+  format_instruction: "Output the thinking process in <think> </think> and final answer in <answer> </answer>."
+  reward_funcs:
+    - "tiou"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 1.0
+  dynamic_hard_threshold: 0.7
+
+run:
+  seed: 42
+  output_dir: "./eval_results/grpo_15k_full"
+  evaluate: True
+  use_distributed: False
+  world_size: 1
+  skip_validation: True
+  wandb: null
+
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 1
+  accum_grad_iters: 1
+  batch_size_train: 1
+  batch_size_eval: 1
+  num_workers: 0
+
+  device: "cuda"
+  dist_url: "env://"
+  amp: True
+
+  # generation params
+  max_new_tokens: 200
+  num_beams: 1
+  do_sample: False
+  min_length: 1
+  temperature: 1.0
+  top_p: 0.9
+  repetition_penalty: 1.0
+  length_penalty: 1.0

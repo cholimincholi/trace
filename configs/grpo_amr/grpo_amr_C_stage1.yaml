@@ -1,0 +1,33 @@
+# Condition C — Curriculum GRPO, Stage 1 (medium only)
+# Data: 2k medium, IoU zone [0.1, 0.6), Gaussian(center=0.35, sigma=0.15)
+# Next: after this, run Stage 2 with out_dir checkpoint as model_path
+# Base: Hard think SFT 1ep (HF format)
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_hard_think_1ep"
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_curriculum/grpo_stage1_medium2k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+
+run:
+  seed: 42
+  out_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage1"
+  ds_config: "/home1/irteam/Qwen2Audio-GRPO/configs/grpo/ds_zero3_amr.json"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-C-stage1-medium"
+
+  max_steps: 2000
+  logging_steps: 10
+  save_steps: 500
+  learning_rate: 1e-6
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  dataloader_num_workers: 2

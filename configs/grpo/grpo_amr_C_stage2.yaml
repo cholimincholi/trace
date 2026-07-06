@@ -1,0 +1,60 @@
+# Condition C — Curriculum GRPO, Stage 2 (medium + hard)
+# Data: 3k med+hard, IoU zone [0.1, 0.6), Gaussian sampled
+# Base: Stage1 checkpoint — fill in ckpt path after stage1 completes:
+#   ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage1/<JOBID>/checkpoint_1.pth
+# Steps: 4000 optimizer steps (iters_per_epoch=4000 x max_epoch=4, accum=4)
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_hard_think_1ep"
+  ckpt: ""  # FILL IN: Tuned/grpo_amr_C_stage1/<JOBID>/checkpoint_1.pth
+  lora: False
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_curriculum/grpo_stage2_medhrd3k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+  reward_funcs:
+    - "tiou"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 1.0
+  tasks:
+    - "grounding"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage2"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-C-stage2-medhrd"
+
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 4000
+  accum_grad_iters: 4
+  batch_size_train: 1
+  batch_size_eval: 1
+  num_workers: 2
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 4
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

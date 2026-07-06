@@ -1,0 +1,79 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Joint GRPO on Qwen3-Omni-30B SFT-v4 base — 300-step run (8 GPU).
+#   Base:    sft_qwen3omni_paper_final (cold-start SFT on v4 data)
+#   Data:    grpo_joint_amr5k_r5k_v4.json (grounding 5k + reasoning 5k)
+#   Reward:  tiou (grounding) + reasoning_gated_lex (reasoning) + format
+#
+# Diff vs the 100-step "quick refinement" run:
+#   - world_size 6 -> 8 (all H200s)
+#   - iters_per_epoch 100 -> 300  (8 prompts/step x 300 = 2400 prompts ~= 24% of 10k)
+#   - LR schedule now spans 300 steps (was annealing to ~0 by step 100 before).
+#   - warmup_steps 10 -> 30 (keep ~10% warmup ratio).
+#   - batch_size_train=1, num_generations=4 UNCHANGED — keeps direct comparability
+#     with the 100-step run (same per-step semantics, only more steps).
+
+model:
+  arch: "qwen3omni"
+  model_path: "/home1/irteam/.cache/huggingface/qwen3_omni_30b"
+  ckpt: "/home1/irteam/Qwen2Audio-GRPO/Tuned/sft_qwen3omni_paper_final/202605252138/checkpoint_0.pth"
+  freeze_audio_tower: True
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_joint_amr5k_r5k_v4.json"
+
+grpo:
+  num_generations: 4              # unchanged for comparability with 100-step run
+  beta: 0.01
+  max_completion_length: 192
+  temperature: 1.0
+  format_instruction: "by_task"
+  reward_funcs:
+    - "tiou"
+    - "reasoning_gated_lex"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 1.0
+    - 0.05
+  reward_kwargs:
+    beta_timeline: 1.0
+  tasks:
+    - "grounding"
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_qwen3omni_paper_final_rat_v4_joint_300s"
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-qwen3omni-paper-final-rat-v4-joint-300s"
+  log_freq: 5
+  epoch_based: False
+  iters_per_epoch: 300            # 3x the previous 100-step quick run
+  accum_grad_iters: 1
+  batch_size_train: 1             # unchanged
+  batch_size_eval: 1
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4                   # GPU 0,1,2,3 (4-7 busy with vLLM); 4 prompts/step x 300 = 1200 prompts ~ 2x the 100s run
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 30
+    warmup_start_lr: 1e-6
+    init_lr: 5e-5
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

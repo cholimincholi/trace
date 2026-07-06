@@ -1,0 +1,74 @@
+# GRPO from BASE (no SFT) with timeline + think + answer
+# 42k data (AVQA 27k + grounding 15k), LoRA
+# 2000 steps total (400 iters × 5 epochs), effective batch 8
+
+model:
+  model_path: "/home1/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  lora: True
+  lora_rank: 8
+  lora_alpha: 32
+  lora_dropout: 0.1
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/joint_42k_nothink.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/dummy_valid.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/dummy_valid.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+  top_p: 0.99
+  top_k: 50
+  format_instruction: "Please choose the answer from the following options. Output the thinking process in <think> </think> and final answer in <answer> </answer>."
+  reward_funcs:
+    - "format"
+    - "avqa_accuracy"
+    - "tiou"
+    - "center"
+    - "timeline"
+  reward_weights:
+    - 1.0    # format (<timeline> + <think> + <answer>)
+    - 1.0    # avqa accuracy
+    - 1.0    # tiou (grounding answer)
+    - 0.3    # center distance (grounding answer)
+    - 0.3    # timeline segments vs GT
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_base_42k_timeline"
+  evaluate: False
+
+  wandb:
+    entity: "onlyable1111-chung-ang-university"
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-base-42k-timeline"
+
+  log_freq: 5
+  epoch_based: False
+  iters_per_epoch: 400
+  accum_grad_iters: 2
+  batch_size_train: 1
+  batch_size_eval: 2
+  num_workers: 0
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  task_balanced: False
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 5
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

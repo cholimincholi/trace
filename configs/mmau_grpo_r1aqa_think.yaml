@@ -1,0 +1,19 @@
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/swift_grpo_r1aqa_think/v6-20260414-120300/checkpoint-500"
+  freeze_audio_tower: True
+  freeze_projector: False
+  lora: False
+
+mmau:
+  mmau_base: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/MMAU"
+  split: "test_mini"
+  mode: "r1aqa"
+  save_pred: "./eval_results/mmau_grpo_r1aqa_think/predictions.json"
+
+run:
+  seed: 42
+  max_new_tokens: 512
+  num_beams: 1
+  do_sample: False
+  repetition_penalty: 1.0
+  length_penalty: 1.0

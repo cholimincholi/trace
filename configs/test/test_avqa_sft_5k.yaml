@@ -1,0 +1,46 @@
+# @package _global_
+# AVQA eval — SFT cot 5k (LoRA)
+model:
+  model_path: "Qwen/Qwen2-Audio-7B-Instruct"
+  ckpt: ./Tuned/sft_cot_5k/202603201848/checkpoint_best.pth
+  freeze_audio_tower: True
+  freeze_projector: False
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/AVQA_git/avqa_eval_format.json"
+  valid_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/AVQA_git/avqa_eval_format.json"
+  test_ann_path: "/home/irteam/Qwen2Audio-GRPO/_DATASETS/AVQA_git/avqa_eval_format.json"
+
+run:
+  seed: 42
+  output_dir: "./eval_results/avqa/sft_cot_5k"
+  evaluate: True
+  use_distributed: False
+  world_size: 1
+  skip_validation: True
+  wandb: null
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 1
+  accum_grad_iters: 1
+  batch_size_train: 1
+  batch_size_eval: 192
+  num_workers: 0
+  device: "cuda"
+  dist_url: "env://"
+  amp: True
+  max_new_tokens: 200
+  num_beams: 1
+  do_sample: False
+  min_length: 1
+  temperature: 1.0
+  top_p: 0.9
+  repetition_penalty: 1.0
+  length_penalty: 1.0

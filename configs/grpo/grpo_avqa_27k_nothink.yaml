@@ -1,0 +1,62 @@
+# GRPO AVQA-only on SFT 42k nothink base
+# 2000 steps total (400 iters × 5 epochs), effective batch 8
+
+model:
+  model_path: "/home1/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/sft_joint_42k_nothink_merged/merged_model.pth
+  lora: False
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/joint_42k_nothink.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/dummy_valid.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_sft/dummy_valid.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "Output the thinking process in <think> </think> and final answer in <answer> </answer>."
+  reward_funcs:
+    - "format"
+    - "avqa_accuracy"
+    - "tiou"
+  reward_weights:
+    - 1.0    # format (<think> + <answer> tags)
+    - 1.0    # avqa accuracy
+    - 1.0    # tiou (grounding)
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_avqa_27k_nothink"
+  evaluate: False
+
+  wandb: null
+
+  log_freq: 5
+  epoch_based: False
+  iters_per_epoch: 400
+  accum_grad_iters: 2
+  batch_size_train: 1
+  batch_size_eval: 2
+  num_workers: 0
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  task_balanced: False
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 5
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

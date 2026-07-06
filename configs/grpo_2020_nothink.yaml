@@ -1,0 +1,67 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# No-think GRPO (3-arm ablation: no-think / free-CoT / timeline-think).
+#   Base: sft_fair_nothink merged (reasoning <think> removed in SFT -> answer-only).
+#   Prompt: by_task_nothink => "Output the final answer in <answer> </answer>."
+#   Reward: reasoning_answer_only ONLY (pure answer accuracy). No format reward:
+#           no-think emits no <think>, so a think-format reward would always fail.
+#   Data: grpo_fair_5k_noinstr.json (SAME data as free-CoT/timeline arms; baked
+#         instr stripped so by_task_nothink appends exactly one clean nothink instr).
+# Identical to grpo_fair_freecot.yaml in data/num_gen/beta/lr/epochs; differs only
+# in (base, prompt, reward) -> all intrinsic to the no-think reasoning mode.
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_2020_nothink"
+  ckpt: null
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_fair_5k_noinstr.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.01
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "by_task_nothink"
+  reward_funcs:
+    - "reasoning_answer_only"
+  reward_weights:
+    - 1.0
+  reward_kwargs: {}
+  tasks:
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_2020_nothink"
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-2020-nothink"
+  log_freq: 5
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 10
+    warmup_start_lr: 1e-6
+    init_lr: 5e-5
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

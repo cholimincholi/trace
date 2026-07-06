@@ -1,0 +1,64 @@
+# v4 GRPO Curriculum, Stage 2
+# Data: 1.5k, Gaussian(center=0.30, sigma=0.20)
+# Base: SFT v4 nothink (HF merged) + Stage1 checkpoint
+# Steps: 375 (batch=4 × world=4 → 4 epoch over 1.5k)
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_v4_nothink"
+  ckpt: ""  # fill in after stage1 completes: Tuned/grpo_amr_v4_stage1/<timestamp>/checkpoint_0.pth
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/rft_v4_filtering/stage2/grpo_gaussian_c0.3_s0.2_1500.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: true   # think + answer 형식 prompt
+  reward_funcs:
+    - "tiou"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 1.0
+  tasks:
+    - "grounding"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_v4_stage2"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-v4-stage2"
+
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 375        # 375 × 4 GPU × 4 batch = 6000 prompts = 4 epoch over 1.5k
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

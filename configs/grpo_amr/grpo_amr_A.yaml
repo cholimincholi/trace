@@ -1,0 +1,33 @@
+# Condition A — Naive GRPO
+# Data: full 30k hard training set, no IoU filtering, random order
+# Role: GRPO baseline (A vs B: model-guided sampling effect, A vs C: full pipeline effect)
+# Base: Hard think SFT 1ep (HF format, run merge_lora.py --save-hf first)
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_hard_think_1ep"
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_v3/sft_hard_amr_30k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+
+run:
+  seed: 42
+  out_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_A"
+  ds_config: "/home1/irteam/Qwen2Audio-GRPO/configs/grpo/ds_zero3_amr.json"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-A-naive"
+
+  max_steps: 6000
+  logging_steps: 10
+  save_steps: 1000
+  learning_rate: 1e-6
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  dataloader_num_workers: 2

@@ -1,0 +1,32 @@
+# AMR GRPO — R1-AQA trainer + Windowed Audio + DeepSpeed Zero3
+# Base: SFT 15k merged, Data: AudioCapsConcat_v2 15k
+
+model:
+  model_path: "/home/irteam/Qwen2Audio-GRPO/Tuned/sft_cot_15k_Qwen2-Audio_hf"
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_v2/cot_sft_grounding_15k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 200
+  temperature: 1.0
+
+run:
+  seed: 42
+  out_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_15k"
+  ds_config: "/home1/irteam/Qwen2Audio-GRPO/configs/grpo/ds_zero3_amr.json"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-15k-r1aqa"
+
+  max_steps: 3000
+  logging_steps: 5
+  save_steps: 500
+  learning_rate: 1e-6
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  max_prompt_length: 512
+  dataloader_num_workers: 0

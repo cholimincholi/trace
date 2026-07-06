@@ -1,0 +1,56 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# v7 fine granularity SFT
+# Joint conditional: AMR nothink + Reasoning think, format_instruction by_task
+# Data: v7_fine (29k AMR ≥10s) + v2_fine (9.7k Reasoning think) = 39k joint
+# Base: v6 nothink ckpt
+
+model:
+  model_path: "/home1/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/sft_amr_v6_pure_nothink/202605112211/checkpoint_0.pth
+  freeze_audio_encoder: True
+  freeze_projector: False
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_v7fine_sft.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_v7fine"
+  evaluate: False
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-v7fine-39k"
+  log_freq: 10
+  format_instruction: "by_task"
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 8
+  batch_size_eval: 4
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 50
+    warmup_start_lr: 4e-6
+    init_lr: 4e-5
+    min_lr: 4e-5
+    weight_decay: 0.05
+    beta2: 0.999

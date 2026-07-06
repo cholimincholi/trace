@@ -1,0 +1,71 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Paper-final SFT replicated on Qwen3-Omni-30B-A3B-Instruct
+#   Base: Qwen3-Omni-30B-A3B-Instruct (no prior ckpt)
+#   Data: joint_paper_final_38k.json (AMR 30k + Reasoning 10k)
+#   Task dispatch: explicit (format_instruction="by_task")
+#
+# Notes:
+#   - LoRA r=32 attached to thinker attention layers (q/k/v/o) only.
+#     MoE expert MLPs are kept frozen (128 experts × 48 layers would be unmanageable).
+#   - Audio tower (Qwen3-Omni's Whisper-style encoder) is frozen.
+#   - Talker + code2wav are stripped at load time (no text-to-speech needed).
+#   - 30B MoE in bf16 ≈ 60GB; with LoRA + grad checkpoint we expect ~80GB peak per GPU.
+#     Use FSDP across 4 GPUs (H200, 143GB each) with batch_size_train=2-4.
+
+model:
+  arch: "qwen3omni"                     # routes to models/model_qwen3omni.py
+  model_path: "/home1/irteam/.cache/huggingface/qwen3_omni_30b"
+  ckpt: null
+
+  freeze_audio_tower: True
+
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_paper_final_38k_rat_v4.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_qwen3omni_paper_final"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-qwen3omni-paper-final-38k"
+
+  log_freq: 10
+  format_instruction: "by_task"
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 2          # smaller — 30B MoE + audio takes ~70GB+ per GPU
+  batch_size_eval: 1
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False              # runner only supports DDP; 30B bf16 ≈60GB fits in H200 143GB
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 50
+    warmup_start_lr: 4e-6
+    init_lr: 4e-5
+    min_lr: 4e-5
+    weight_decay: 0.05
+    beta2: 0.999

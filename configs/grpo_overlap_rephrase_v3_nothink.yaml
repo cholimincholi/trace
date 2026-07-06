@@ -1,0 +1,64 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Overlap-rephrase v3 GRPO — NO-THINK variant.
+#   Base: sft_overlap_rephrase_40k_v3_nothink merged (reasoning answers w/o <think>).
+#   Reward: reasoning_answer_only → R = 1[answer correct] only (NO timeline component),
+#           since the model emits no <think> timeline to score. format reward dropped
+#           (it would require <think> for reasoning tasks).
+#   Prompt: format_instruction "by_task_nothink".
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_overlap_rephrase_40k_v3_nothink"
+  ckpt: null
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_overlap_v3_5k_nothink.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.01
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "by_task_nothink"
+  reward_funcs:
+    - "reasoning_answer_only"
+  reward_weights:
+    - 1.0
+  reward_kwargs: {}
+  tasks:
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_overlap_rephrase_v3_nothink"
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-overlap-rephrase-v3-nothink"
+  log_freq: 5
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 10
+    warmup_start_lr: 1e-6
+    init_lr: 5e-5
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

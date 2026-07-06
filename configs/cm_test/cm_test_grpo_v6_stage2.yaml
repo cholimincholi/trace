@@ -1,0 +1,43 @@
+# @package _global_
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_v6_pure_nothink"
+  ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_v6_stage2/202605120201/checkpoint_0.pth
+  freeze_audio_tower: True
+  freeze_projector: False
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+grpo:
+  format_instruction: true   # GRPO 학습 때와 동일하게 think instruction 들어감
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+
+run:
+  seed: 42
+  output_dir: "./eval_results/cm_test/grpo_v6_stage2"
+  evaluate: True
+  use_distributed: True
+  world_size: 3
+  skip_validation: True
+  wandb: null
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 1
+  accum_grad_iters: 1
+  batch_size_train: 1
+  batch_size_eval: 32
+  num_workers: 4
+  device: "cuda"
+  dist_url: "env://"
+  amp: True
+  max_new_tokens: 300
+  num_beams: 1
+  do_sample: False

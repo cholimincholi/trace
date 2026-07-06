@@ -1,0 +1,64 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# GRA + continued SFT (step-matched control vs GRPO).
+#   Start point: merged v3 base (= GRA), same as GRPO-on-5k (jaccard/boundary).
+#   Data: grpo_reasoning_5k_balanced.json (SAME data GRPO used; 'text' = think+answer target).
+#   Step match: effective batch 16 (batch8 x accum2 x world1) over 5000 -> ~312 steps == GRPO 1ep.
+#   Asymmetry to note in paper: GRPO sees 8 rollouts/prompt; SFT sees 1 target/prompt.
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_paper_final_rat_v3"
+  ckpt: null
+
+  freeze_audio_encoder: True
+  freeze_projector: False
+
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_reasoning_5k_balanced.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_rat_v3_5k_continued"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-rat-v3-5k-continued"
+
+  log_freq: 10
+  format_instruction: "by_task"
+  epoch_based: True
+  accum_grad_iters: 2
+  batch_size_train: 8
+  batch_size_eval: 4
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False
+  amp: True
+  world_size: 1
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 30
+    warmup_start_lr: 4e-6
+    init_lr: 4e-5
+    min_lr: 4e-5
+    weight_decay: 0.05
+    beta2: 0.999

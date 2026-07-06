@@ -1,0 +1,42 @@
+# @package _global_
+# GRPO AMR Condition C (curriculum, stage2) — Clotho-Moment test eval
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_amr_hard_think_1ep"
+  ckpt: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage2/202605080913/checkpoint_0.pth"
+  freeze_audio_tower: True
+  freeze_projector: False
+  lora: False
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+grpo:
+  beta: 0.04
+  format_instruction: "First, describe the acoustic characteristics of the target sound in <think></think> tags. Then provide the answer in <answer>start to end</answer> format."
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Clotho-Moment/test/test.json"
+
+run:
+  seed: 42
+  output_dir: "./eval_results/cm_test/grpo_amr_C"
+  evaluate: True
+  use_distributed: True
+  world_size: 4
+  skip_validation: True
+  wandb: null
+  log_freq: 10
+  epoch_based: False
+  iters_per_epoch: 1
+  accum_grad_iters: 1
+  batch_size_train: 1
+  batch_size_eval: 64
+  num_workers: 4
+  device: "cuda"
+  dist_url: "env://"
+  amp: True
+  max_new_tokens: 600
+  num_beams: 1
+  do_sample: False

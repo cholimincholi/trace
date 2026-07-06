@@ -1,0 +1,69 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Paper-final SFT v4 + MGALA-Timeline (compact paraphrase on timeline event labels).
+#   Base: same v6 (AMR nothink) ckpt as v4 paper-final
+#   Data: joint_paper_final_v4_mgalaT_40k.json
+#         (TAG 28.5K unchanged; TAR 10K with timeline event captions sampled
+#          per-segment from {original 10%, rewrite_1 30%, rewrite_2 30%,
+#          rewrite_3 30%} via Qwen2.5-72B lexical-surface diversification.
+#          Options/correct/Q/<answer> unchanged.)
+#   Goal: break the verbatim option↔timeline bijection and force the model
+#         to learn vocabulary mapping between compact timeline labels and
+#         verbose AudioCaps option text.
+
+model:
+  model_path: "/home1/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: null  # cold-start from raw Qwen2-Audio (v6 nothink ckpt no longer on disk)
+
+  freeze_audio_encoder: True
+  freeze_projector: False
+
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 1024
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/joint_paper_final_v4_mgalaT_40k.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_paper_final_rat_v4_mgalaT"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-paper-final-rat-v4-mgalaT"
+
+  log_freq: 10
+  format_instruction: "by_task"
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 8
+  batch_size_eval: 4
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 50
+    warmup_start_lr: 4e-6
+    init_lr: 4e-5
+    min_lr: 4e-5
+    weight_decay: 0.05
+    beta2: 0.999

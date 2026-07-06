@@ -1,0 +1,59 @@
+# ---- caches / bytecode ----
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.cache/
+.ipynb_checkpoints/
+
+# ---- logs / run outputs ----
+*.out
+*.log
+nohup_*.out
+wandb/
+logs/
+outputs/
+grpo_eval_output/
+eval_results/
+results_*/
+
+# ---- weights / checkpoints / binaries ----
+*.pth
+*.pt
+*.bin
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+
+# ---- audio / media ----
+*.wav
+*.flac
+*.mp3
+*.mp4
+*.tar
+*.tar.gz
+*.zip
+
+# ---- large data / weight / third-party directories ----
+_DATASETS/
+Tuned/
+Eval/
+audio_token_comp/
+scripts/
+swift_data/
+rft_filtering/
+rft_v4_filtering/
+rft_v5_filtering/
+rft_v6_filtering/
+time-r1/
+figures/
+_figs_consistency/
+paper/
+
+# ---- papers / templates at repo root (keep registration PDF) ----
+/*.pdf
+/IEEE_Transactions_LaTeX2e_templates_and_instructions
+
+# never ignore the software-registration package
+!소프트웨어_등록_TRACE/

@@ -1,0 +1,69 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Paper-final GRPO with label-aware Hungarian reward (paper main).
+#   Base: paper-final SFT with rationale (sft_paper_final_rat, merged)
+#   Data: 5K balanced reasoning subset
+#   Reward: 1[ans correct] × exp(-β(1-H_joint)) + 0.05 × format
+#     H_joint: Hungarian-match by boundary tIoU (Time-R1 Eq.4), then weight
+#              matched pairs by lex_sim(labels). lex_sim = lemma-aware
+#              binary token overlap (stopword-filtered, stemmed).
+#   AMR is NOT in GRPO — only TR samples participate (paper-final structure).
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_paper_final_rat"
+  ckpt: null
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_reasoning_5k_balanced.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.01
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "by_task"
+  reward_funcs:
+    - "reasoning_gated_lex"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 0.05
+  reward_kwargs:
+    beta_timeline: 1.0
+  tasks:
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_paper_final_lex"
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-paper-final-lex"
+  log_freq: 5
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 10
+    warmup_start_lr: 1e-6
+    init_lr: 5e-5
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

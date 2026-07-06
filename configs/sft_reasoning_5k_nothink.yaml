@@ -1,0 +1,61 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Stage 2: v6 base + 5k Reasoning cold-start (NO think)
+# Format: <answer>span(s)</answer> only
+
+model:
+  model_path: "/home1/irteam/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  ckpt: /home1/irteam/Qwen2Audio-GRPO/Tuned/sft_amr_v6_pure_nothink/202605112211/checkpoint_0.pth
+
+  freeze_audio_encoder: True
+  freeze_projector: False
+
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/Reasoning_v1/sft_reasoning_5k_nothink.json"
+  valid_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+  test_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/AudioCapsConcat_Val/sft_val_amr_1500.json"
+
+run:
+  seed: 42
+  skip_validation: True
+  output_dir: "./Tuned/sft_reasoning_5k_nothink"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "sft-reasoning-5k-nothink"
+
+  log_freq: 5
+  format_instruction: false
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 16
+  batch_size_eval: 8
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  use_fsdp: False
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 5
+    warmup_start_lr: 1e-6
+    init_lr: 1e-5
+    min_lr: 1e-5
+    weight_decay: 0.05
+    beta2: 0.999

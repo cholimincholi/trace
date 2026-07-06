@@ -1,0 +1,33 @@
+# Condition C — Curriculum GRPO, Stage 2 (medium + hard)
+# Data: 3k (Stage1의 2k medium + 1k hard), Gaussian(center=0.29 for hard)
+# Base: Stage 1 checkpoint (grpo_amr_C_stage1/의 마지막 ckpt)
+# Total steps C = stage1(2000) + stage2(4000) = 6000 (A, B와 동일)
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage1"
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_curriculum/grpo_stage2_medhrd3k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+
+run:
+  seed: 42
+  out_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_amr_C_stage2"
+  ds_config: "/home1/irteam/Qwen2Audio-GRPO/configs/grpo/ds_zero3_amr.json"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-amr-C-stage2-medhrd"
+
+  max_steps: 4000
+  logging_steps: 10
+  save_steps: 1000
+  learning_rate: 1e-6
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  dataloader_num_workers: 2

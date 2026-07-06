@@ -1,0 +1,72 @@
+# Qwen2Audio-GRPO config
+# Based on Qwen2Audio/configs/config.yaml with GRPO-specific additions
+
+model:
+  model_path: "/mnt/storage/avqa/.cache/huggingface/hub/models--Qwen--Qwen2-Audio-7B-Instruct/snapshots/0a095220c30b7b31434169c3086508ef3ea5bf0a"
+  # GRPO starts from SFT-trained checkpoint
+  ckpt: /mnt/storage/avqa/workspace/AudioMR/Qwen2Audio-GRPO/Tuned/sft_cot/202603171913/checkpoint_2.pth
+
+  # LoRA (same as SFT — needed for reference model via disable_adapter)
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+
+  prompt_path: ""
+  test_prompt_path: ""
+  max_txt_len: 512
+
+datasets:
+  # Same data paths — GRPODataset filters to grounding-only automatically
+  train_ann_path: "/mnt/storage/avqa/workspace/AudioMR/_DATASET/02_Prepare_Data/process_caps/output/grpo_filtered_2500.json"
+  valid_ann_path: "/mnt/storage/avqa/workspace/AudioMR/_DATASET/04_Dataset/cm_valid_reformatted.json"
+  test_ann_path: "/mnt/storage/avqa/workspace/AudioMR/_DATASET/04_Dataset/cm_test_reformatted.json"
+
+# GRPO-specific settings
+grpo:
+  num_generations: 8         # G: completions per prompt
+  beta: 0.04                 # KL divergence penalty coefficient
+  max_completion_length: 200  # max tokens per completion (Time-R1: 200)
+  temperature: 1.0           # sampling temperature for generation
+  reward_funcs:
+    - "tiou"
+    - "format"
+    - "center"
+  reward_weights:
+    - 0.5    # tiou
+    - 1.0    # format
+    - 0.5    # center (off)
+  dynamic_hard_threshold: 0.7  # skip samples with IoU > this from previous epoch
+
+run:
+  seed: 42
+  skip_validation: False
+  output_dir: "./Tuned/grpo"
+  evaluate: False
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-iou-format-center"
+
+  log_freq: 5
+  epoch_based: False
+  iters_per_epoch: 312
+  accum_grad_iters: 2        # Time-R1: gradient accumulation = 2
+  batch_size_train: 2        # effective batch = 2 * 2 * 4(world) = 16 (matches Time-R1)
+  batch_size_eval: 2
+  num_workers: 0
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 5              # 312 * 5 = 1560 iters
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6            # Match Time-R1 paper
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

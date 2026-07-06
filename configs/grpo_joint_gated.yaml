@@ -1,0 +1,70 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Joint GRPO with task-specific rewards
+#   AMR (grounding):       R = 0.3 * tIoU + 0.05 * format
+#   Reasoning (MCQ think): R = 1.0 * answer_correct * (0.5 + 0.5 * HungarianTimelineScore) + 0.05 * format
+# Base: explicit_task SFT merged into HF model (LoRA fresh on top).
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_joint_explicit_task_45k"
+  ckpt: null
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_joint_5k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.04
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "by_task"     # task-conditional prompt dispatch
+  reward_funcs:
+    - "tiou"             # AMR (grounding): tIoU
+    - "reasoning_gated"  # Reasoning: answer × (0.5 + 0.5 × HungarianTimeline)
+    - "format"           # both (task-aware)
+  reward_weights:
+    - 0.3                # tiou weight
+    - 1.0                # reasoning_gated weight
+    - 0.05               # format weight
+  tasks:
+    - "grounding"
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_joint_gated"
+
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-joint-gated"
+
+  log_freq: 10
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+
+  optims:
+    max_epoch: 1
+    warmup_steps: 0
+    warmup_start_lr: 1e-6
+    init_lr: 1e-6
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999

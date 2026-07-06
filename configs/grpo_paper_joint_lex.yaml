@@ -1,0 +1,74 @@
+defaults:
+  - _self_
+  - optional test: null
+
+# Balanced joint GRPO with label-aware Hungarian reward (Option C, Design B).
+#   Base: paper-final SFT merged ckpt
+#   Data: 5k AMR + 5k Reasoning (same as previous joint experiment)
+#   AMR reward: tiou (continuous boundary IoU)
+#   Reasoning reward: reasoning_gated_lex
+#     = 1[ans correct] * exp(-β(1-H_joint))
+#     H_joint: Hungarian-match by boundary tIoU, then weight each matched
+#              pair by lex_sim(labels). Lex = lemma-aware token overlap (binary).
+#   Goal: close the "boundary OK but label wrong" loophole identified in
+#         600 TREA inspection (51% of wrong samples had GT mentioned).
+
+model:
+  model_path: "/home1/irteam/Qwen2Audio-GRPO/Tuned/Qwen2-Audio_sft_paper_final_rat"
+  ckpt: null
+  lora: True
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.1
+  max_txt_len: 512
+
+datasets:
+  train_ann_path: "/home1/irteam/Qwen2Audio-GRPO/_DATASETS/grpo_joint_amr5k_r5k.json"
+
+grpo:
+  num_generations: 8
+  beta: 0.01
+  max_completion_length: 512
+  temperature: 1.0
+  format_instruction: "by_task"
+  reward_funcs:
+    - "tiou"
+    - "reasoning_gated_lex"
+    - "format"
+  reward_weights:
+    - 1.0
+    - 1.0
+    - 0.05
+  reward_kwargs:
+    beta_timeline: 1.0
+  tasks:
+    - "grounding"
+    - "temporal_reasoning"
+
+run:
+  seed: 42
+  evaluate: False
+  skip_validation: True
+  output_dir: "/home1/irteam/Qwen2Audio-GRPO/Tuned/grpo_paper_joint_lex"
+  wandb:
+    project: "Qwen2Audio-GRPO"
+    name: "grpo-paper-joint-lex"
+  log_freq: 5
+  epoch_based: True
+  accum_grad_iters: 1
+  batch_size_train: 4
+  batch_size_eval: 4
+  num_workers: 4
+  device: "cuda"
+  use_distributed: True
+  amp: True
+  world_size: 4
+  dist_url: "env://"
+  optims:
+    max_epoch: 1
+    warmup_steps: 10
+    warmup_start_lr: 1e-6
+    init_lr: 5e-5
+    min_lr: 0
+    weight_decay: 0
+    beta2: 0.999
